@@ -317,6 +317,8 @@ def test_protected_api_rejects_missing_session():
     with TestClient(app) as unauthenticated_client:
         response = unauthenticated_client.get("/api/settings")
     assert response.status_code == 401
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["x-content-type-options"] == "nosniff"
 
 
 def test_cyberwave_status_uses_server_key_without_returning_it(client, monkeypatch):

@@ -43,6 +43,21 @@ if STATIC_DIR.exists():
 
 
 @app.middleware("http")
+async def require_authenticated_api(request: Request, call_next):
+    if request.url.path.startswith("/api/") and request.url.path not in {"/api/config", "/api/health"}:
+        try:
+            request.state.user = await require_user(request)
+        except Exception as exc:
+            from fastapi import HTTPException
+            from fastapi.responses import JSONResponse
+
+            if isinstance(exc, HTTPException):
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+            raise
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def add_frame_protection_header(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Frame-Options"] = "DENY"
@@ -60,21 +75,6 @@ async def add_frame_protection_header(request: Request, call_next):
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co"
     )
     return response
-
-
-@app.middleware("http")
-async def require_authenticated_api(request: Request, call_next):
-    if request.url.path.startswith("/api/") and request.url.path not in {"/api/config", "/api/health"}:
-        try:
-            request.state.user = await require_user(request)
-        except Exception as exc:
-            from fastapi import HTTPException
-            from fastapi.responses import JSONResponse
-
-            if isinstance(exc, HTTPException):
-                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
-            raise
-    return await call_next(request)
 
 
 @app.get("/")

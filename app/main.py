@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from app.auth import require_user
 from app.config import IS_VERCEL
@@ -20,6 +20,9 @@ app = FastAPI(
     title="MedGuide AI",
     description="Multilingual voice medical schedule, symptom records advisor, and nearby care finder.",
     version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 
@@ -40,6 +43,26 @@ if STATIC_DIR.exists():
 
 
 @app.middleware("http")
+async def add_frame_protection_header(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(self), camera=()"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
+        "script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "img-src 'self' data: blob: https:; "
+        "media-src 'self' https://cdn.pixabay.com blob:; "
+        "connect-src 'self' https://*.supabase.co wss://*.supabase.co"
+    )
+    return response
+
+
+@app.middleware("http")
 async def require_authenticated_api(request: Request, call_next):
     if request.url.path.startswith("/api/") and request.url.path not in {"/api/config", "/api/health"}:
         try:
@@ -57,6 +80,21 @@ async def require_authenticated_api(request: Request, call_next):
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "assets" / "favicon.ico"), media_type="image/x-icon")
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
+def serve_robots_txt() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "robots.txt"), media_type="text/plain")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def serve_sitemap() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "sitemap.xml"), media_type="application/xml")
 
 
 @app.get("/api/config")

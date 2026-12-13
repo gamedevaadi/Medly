@@ -358,3 +358,57 @@ def test_cyberwave_status_uses_server_key_without_returning_it(client, monkeypat
     assert requests[0][0] == "https://api.cyberwave.com/api/v1/assets/"
     assert requests[0][1]["Authorization"] == "Bearer test-cyberwave-secret"
     assert "test-cyberwave-secret" not in response.text
+
+
+def test_root_includes_x_frame_options_header(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["permissions-policy"] == "geolocation=(self), microphone=(self), camera=()"
+    assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    csp = response.headers["content-security-policy"]
+    assert "default-src 'self'" in csp
+    assert "https://cdn.jsdelivr.net" in csp
+    assert "https://*.supabase.co" in csp
+
+
+def test_public_api_documentation_is_disabled(client):
+    assert client.get("/openapi.json").status_code == 404
+    assert client.get("/docs").status_code == 404
+
+
+def test_root_declares_a_favicon_that_is_served(client):
+    page = client.get("/")
+
+    assert 'rel="icon" href="/favicon.ico"' in page.text
+    favicon = client.get("/favicon.ico")
+    assert favicon.status_code == 200
+    assert favicon.headers["content-type"] == "image/x-icon"
+
+
+def test_sign_in_screen_is_a_named_landmark(client):
+    page = client.get("/")
+
+    assert '<section id="auth-screen" class="auth-screen" aria-label="Sign in">' in page.text
+
+
+def test_root_has_search_and_social_preview_metadata(client):
+    page = client.get("/").text
+
+    assert '<meta name="description"' in page
+    assert '<link rel="canonical" href="https://medly-ai-theta.vercel.app/"' in page
+    assert '<meta property="og:title"' in page
+    assert '<meta property="og:description"' in page
+    assert '<meta property="og:image"' in page
+
+
+def test_crawling_metadata_is_served_at_site_root(client):
+    robots = client.get("/robots.txt")
+    sitemap = client.get("/sitemap.xml")
+
+    assert robots.status_code == 200
+    assert "Sitemap: https://medly-ai-theta.vercel.app/sitemap.xml" in robots.text
+    assert sitemap.status_code == 200
+    assert "https://medly-ai-theta.vercel.app/" in sitemap.text

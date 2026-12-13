@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDLY — Your Care, Clearly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/static/styles.css?v=9" />
+</head>
+<body>
+  <!-- Ambient Health Animated Video Background -->
+  <div class="bg-video-wrap" aria-hidden="true">
+    <video class="bg-video" autoplay muted loop playsinline>
+      <source src="https://cdn.pixabay.com/video/2020/07/30/45961-447087782_large.mp4" type="video/mp4" />
+    </video>
+    <div class="bg-video-overlay"></div>
+  </div>
+
+  <div class="app-shell">
+    <section id="auth-screen" class="auth-screen">
+      <svg class="auth-medical-scene" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="auth-pill-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7650db" />
+            <stop offset="0.5" stop-color="#7650db" />
+            <stop offset="0.5" stop-color="#c58be5" />
+            <stop offset="1" stop-color="#c58be5" />
+          </linearGradient>
+        </defs>
+        <path class="auth-ekg-glow" d="M0 650h322l30-1 22-23 24 53 35-119 36 142 31-52 23 1h371l27-1 20-22 22 48 31-105 32 128 28-48 22 1h384" />
+        <path class="auth-ekg-line" d="M0 650h322l30-1 22-23 24 53 35-119 36 142 31-52 23 1h371l27-1 20-22 22 48 31-105 32 128 28-48 22 1h384" />
+        <g class="auth-scene-plus" transform="translate(245 285)">
+          <circle r="42" fill="#fff" fill-opacity=".62" stroke="#7650db" stroke-opacity=".28" stroke-width="2" />
+          <path d="M0-17v34M-17 0h34" stroke="#7650db" stroke-width="7" stroke-linecap="round" />
+        </g>
+        <g transform="translate(1160 300)">
+          <g class="auth-scene-capsule-float">
+            <g transform="rotate(-32)">
+              <rect x="-54" y="-20" width="108" height="40" rx="20" fill="url(#auth-pill-gradient)" stroke="#fff" stroke-width="3" />
+              <path d="M0-17v34" stroke="#fff" stroke-opacity=".9" stroke-width="2" />
+              <path d="M-37-7h22" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </g>
+        </g>
+      </svg>
+      <div class="auth-card">
+        <img class="auth-logo" src="/static/assets/medly-logo.jpeg" alt="MEDLY" />
+        <h1>Welcome to MEDLY</h1>
+        <p class="muted">Sign in to securely access your personal health information.</p>
+        <form id="auth-form" class="stack">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
+          <p id="auth-error" class="auth-error hidden" role="alert"></p>
+          <button id="auth-submit" class="btn btn-primary full-width" type="submit">Sign in</button>
+          <button id="auth-mode-toggle" class="btn btn-outline full-width" type="button">Create an account</button>
+        </form>
+        <p class="muted small auth-note">Your health records are private to your account.</p>
+      </div>
+    </section>
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="/static/assets/medly-logo.jpeg" alt="MEDLY" />
+        <div>
+          <h1 class="brand-title">MEDLY</h1>
+          <p class="brand-subtitle">Your health, organized</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions"><span id="account-email" class="muted small"></span><button id="auth-signout" class="btn btn-outline btn-sm hidden" type="button">Sign out</button></div>
+    </header>
+
+    <!-- In-app Dose Due Reminder Banner -->
+    <div id="dose-alert-banner" class="banner banner-alert hidden">
+      <div id="dose-alert-text">Medication dose due now!</div>
+      <div class="banner-actions">
+        <button id="btn-dismiss-alert" class="btn btn-ghost btn-sm" type="button">Dismiss</button>
+      </div>
+    </div>
+    <div id="label-review-banner" class="label-review hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="main-nav" role="tablist" aria-label="Primary sections">
+      <button class="nav-tab active" data-tab="assistant" role="tab" aria-selected="true">
+        <span class="tab-icon">🎙️</span> AI Assistant
+      </button>
+      <button class="nav-tab" data-tab="schedule" role="tab" aria-selected="false">
+        <span class="tab-icon">💊</span> Prescriptions
+      </button>
+      <button class="nav-tab" data-tab="records" role="tab" aria-selected="false">
+        <span class="tab-icon">🩺</span> Disease &amp; Symptoms
+      </button>
+      <button class="nav-tab" data-tab="nearby" role="tab" aria-selected="false">
+        <span class="tab-icon">📍</span> Nearby Care (GPS)
+      </button>
+    </nav>
+
+    <main class="content-area">
+      <!-- TAB 1: AI ASSISTANT -->
+      <section id="tab-assistant" class="tab-panel active">
+        <div class="assistant-grid">
+          <div class="card chat-card">
+            <div class="card-header">
+              <div>
+                <h2>Ask About Your Prescription, Medicine or Disease</h2>
+                <p class="muted">Never forget what the doctor told you — ask in any language by voice or text.</p>
+              </div>
+              <div class="header-controls">
+                <select id="voice-lang-select" class="input-sm" aria-label="Preferred language">
+                  <option value="auto">🌐 Auto-detect</option>
+                  <option value="en-US">English</option>
+                  <option value="hi-IN">हिन्दी (Hindi)</option>
+                  <option value="bn-IN">বাংলা (Bengali)</option>
+                  <option value="ta-IN">தமிழ் (Tamil)</option>
+                  <option value="te-IN">తెలుగు (Telugu)</option>
+                  <option value="mr-IN">मराठी (Marathi)</option>
+                  <option value="es-ES">Español</option>
+                  <option value="fr-FR">Français</option>
+                  <option value="ar-SA">العربية</option>
+                  <option value="zh-CN">中文</option>
+                </select>
+                <button id="btn-clear-chat" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+
+            <div id="chat-messages" class="chat-messages" aria-live="polite">
+              <div class="chat-empty">
+                <div class="empty-illustration" aria-hidden="true">
+                  <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="28" cy="28" r="26" fill="#e6f6f4" />
+                    <path d="M28 16V40M16 28H40" stroke="#0d9488" stroke-width="3.5" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <p>Tap <strong>Speak</strong> or type below in <strong>any language</strong>.</p>
+                <div class="quick-chips">
+                  <button class="chip" data-prompt="Which medicine should I take right now and should it be before or after food?">💊 What medicine do I take now?</button>
+                  <button class="chip" data-prompt="Can you explain my diagnosis and what precautions I should take?">🩺 Explain my disease &amp; precautions</button>
+                  <button class="chip" data-prompt="Find the nearest clinics, hospitals, and medicine stores near me.">📍 Nearest clinics &amp; pharmacies</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer">
+              <button id="btn-voice-record" class="btn-mic" type="button" title="Click to start/stop voice recording">
+                <span class="mic-icon">🎙️</span>
+                <span id="mic-label">Speak</span>
+              </button>
+              <input id="chat-input" type="text" placeholder="Ask about your prescription, disease, or symptoms..." autocomplete="off" />
+              <button id="btn-send-chat" class="btn btn-primary" type="button">Send</button>
+            </div>
+            <div id="voice-status-bar" class="voice-status hidden">
+              <span class="pulse-dot"></span>
+              <span id="voice-status-text">Listening... click Stop when finished</span>
+            </div>
+          </div>
+
+          <!-- Side Context Card -->
+          <aside class="card side-summary-card">
+            <div class="gps-box">
+              <div class="gps-row">
+                <strong>Location (GPS)</strong>
+                <span id="gps-badge" class="badge badge-muted">Not set</span>
+              </div>
+              <p id="gps-coords-text" class="muted small">Enable GPS so queries like "nearest pharmacy" work automatically.</p>
+              <button id="btn-detect-gps-quick" class="btn btn-outline btn-sm full-width" type="button">📍 Detect My Location</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRESCRIPTIONS -->
+      <section id="tab-schedule" class="tab-panel">
+        <div class="card schedule-tracker">
+          <div class="card-header wrap">
+            <div>
+              <h2>Medicine Schedule &amp; Adherence</h2>
+              <p class="muted">Keep this page open for browser reminders. Mark each dose taken or skipped to track adherence.</p>
+            </div>
+            <div class="header-controls">
+              <label class="small" for="schedule-date-picker">Schedule date</label>
+              <input id="schedule-date-picker" type="date" />
+              <button id="btn-enable-alerts" class="btn btn-outline btn-sm" type="button">Enable browser reminders</button>
+              <span id="alert-status-label" class="badge badge-muted">Reminders not enabled</span>
+            </div>
+          </div>
+          <p id="reminder-error" class="muted small hidden" role="status"></p>
+          <p class="muted small">Browser alerts begin at the scheduled time and are checked about every 30 seconds. Keep this page open and allow notifications. On-time means marked taken from 20 minutes before to 60 minutes after the scheduled time; reminders do not run while this page is closed.</p>
+          <div id="schedule-stats" class="stats-row"></div>
+          <div id="daily-schedule-list" class="schedule-list"></div>
+        </div>
+        <div class="card cyberwave-card">
+          <div class="row-between wrap">
+            <div><h2>Cyberwave Smart Pillbox · Digital Twin</h2><p class="muted small">Live schedule simulation: due doses light up their pillbox compartments.</p></div>
+            <span id="pillbox-twin-state" class="badge badge-info">Twin ready</span>
+          </div>
+          <div id="pillbox-compartments" class="pillbox-grid"><p class="muted small">Loading today's virtual pillbox…</p></div>
+        </div>
+        <div class="two-col-grid">
+          <!-- Left: Add Prescription -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Add Doctor's Prescription</h2>
+                <p class="muted">Upload a photo/PDF, paste text, or enter medicines manually.</p>
+              </div>
+            </div>
+
+            <div class="subtabs">
+              <button class="subtab active" data-subtab="upload">📷 Prescription Photo</button>
+              <button class="subtab" data-subtab="text">💊 Medicine Photo / Name</button>
+            </div>
+
+            <!-- Option 1: Prescription Photo (Live Camera or Gallery) -->
+            <div id="subtab-upload" class="subtab-panel active">
+              <form id="form-upload-rx" class="stack">
+                <label class="file-dropzone" for="rx-file-input">
+                  <input type="file" id="rx-file-input" accept="image/*,.pdf" capture="environment" required />
+                  <span id="rx-file-label">📷 Click to take a live photo of prescription or choose from gallery</span>
+                </label>
+                <div class="row-between">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="rx-preview-first" checked />
+                    <span>Preview &amp; edit before saving</span>
+                  </label>
+                  <button type="submit" class="btn btn-primary" id="btn-parse-rx-file">Scan Prescription</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Option 2: Medicine Photo or Name -->
+            <div id="subtab-text" class="subtab-panel">
+              <form id="form-text-rx" class="stack">
+                <textarea id="rx-raw-text" rows="4" placeholder="Enter medicine name &amp; dose (e.g., Amoxicillin 500mg 1-0-1 after food for 5 days)..." required></textarea>
+                <div class="row-between">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="rx-text-preview-first" checked />
+                    <span>Preview &amp; edit before saving</span>
+                  </label>
+                  <button type="submit" class="btn btn-primary" id="btn-parse-rx-text">Analyze Medicine</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- AI Parsed Preview Box -->
+            <div id="rx-preview-box" class="preview-box hidden">
+              <div class="row-between">
+                <h3>Review Extracted Medicines</h3>
+                <button type="button" id="btn-cancel-preview" class="btn btn-ghost btn-sm">Cancel</button>
+              </div>
+              <div class="grid-2">
+                <input type="text" id="preview-doctor" placeholder="Doctor Name" />
+                <input type="text" id="preview-diagnosis" placeholder="Diagnosis" />
+              </div>
+              <div id="preview-meds-list" class="stack"></div>
+              <div id="preview-label-review" class="label-review"></div>
+              <p class="muted small">This review reflects the extracted medicine names; it is run again when you confirm and save edits.</p>
+              <button type="button" id="btn-save-preview" class="btn btn-primary full-width">Confirm &amp; Save Prescription</button>
+            </div>
+          </div>
+
+          <!-- Right: Saved Prescriptions -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Saved Prescriptions</h2>
+                <p class="muted">All your doctor prescriptions and medicine instructions in one place.</p>
+              </div>
+            </div>
+            <div id="prescriptions-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DISEASE & SYMPTOMS -->
+      <section id="tab-records" class="tab-panel">
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Disease &amp; Symptom Assessment</h2>
+                <p class="muted">Describe your symptoms or ask about a disease to get clear, structured guidance.</p>
+              </div>
+            </div>
+            <form id="form-symptom-check" class="stack">
+              <textarea id="symptom-input" rows="4" placeholder="Describe your symptoms or disease in any language (e.g., dry cough and chest tightness since yesterday evening)..." required></textarea>
+              <div class="grid-2">
+                <select id="symptom-severity">
+                  <option value="mild">Severity: Mild</option>
+                  <option value="moderate" selected>Severity: Moderate</option>
+                  <option value="severe">Severity: Severe</option>
+                </select>
+                <input type="text" id="symptom-duration" placeholder="Duration (e.g., 2 days)" />
+              </div>
+              <button type="submit" class="btn btn-primary" id="btn-check-symptoms">Analyze Symptoms &amp; Disease</button>
+            </form>
+
+            <div id="symptom-result-box" class="result-box hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Recent Symptom Checks</h2>
+                <p class="muted">Your previous symptom assessments for quick reference.</p>
+              </div>
+            </div>
+            <div id="symptom-history-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: NEARBY CLINICS, HOSPITALS & MEDICINE STORES (GPS) -->
+      <section id="tab-nearby" class="tab-panel">
+        <div class="card">
+          <div class="card-header wrap">
+            <div>
+              <h2>Nearby Clinics, Hospitals &amp; Pharmacies</h2>
+              <p class="muted">Place details from OpenStreetMap / Geoapify. Contact numbers are shown only when the listing provides them with an explicit role.</p>
+            </div>
+            <div class="header-controls">
+              <button id="btn-find-gps" class="btn btn-primary" type="button">📍 Use My GPS</button>
+            </div>
+          </div>
+
+          <div class="nearby-toolbar">
+            <form id="form-geocode" class="search-inline">
+              <input type="text" id="geocode-input" placeholder="Enter pincode or address..." required />
+              <button type="submit" class="btn btn-outline">Find Top 5 Closest</button>
+            </form>
+          </div>
+
+          <div id="geocode-candidates" class="geocode-results hidden"></div>
+
+          <div class="nearby-layout">
+            <div id="nearby-map" class="map-box"></div>
+            <div id="nearby-results-list" class="nearby-list">
+              <p class="muted">Click <strong>Use My GPS</strong> or search an area above to find nearby clinics, hospitals, and pharmacies.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>MEDLY provides health information for guidance. Always consult a qualified healthcare professional for medical advice or urgent concerns.</span>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/static/app.js?v=11"></script>
+</body>
+</html>

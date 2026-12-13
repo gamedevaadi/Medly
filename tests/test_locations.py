@@ -152,6 +152,7 @@ def test_geocode_uses_nominatim_without_geoapify_key(monkeypatch):
         )
 
     monkeypatch.setattr("app.services.locations_service.GEOAPIFY_API_KEY", "")
+    monkeypatch.setattr("app.services.locations_service.TOMTOM_API_KEY", "")
     results = asyncio.run(
         geocode_address(
             "Central clinic",
@@ -193,6 +194,7 @@ def test_nearby_search_uses_overpass_without_geoapify_key(monkeypatch):
         )
 
     monkeypatch.setattr("app.services.locations_service.GEOAPIFY_API_KEY", "")
+    monkeypatch.setattr("app.services.locations_service.TOMTOM_API_KEY", "")
     monkeypatch.setattr("app.services.locations_service._NEARBY_CACHE", {})
     results = asyncio.run(
         find_nearby_places(

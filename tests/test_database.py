@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 
+from app.config import DEFAULT_AI_PROVIDER
 from app.database import Database
 from app.services.prescription_service import (
     build_schedule_for_date,
@@ -13,12 +14,13 @@ from app.services.prescription_service import (
 from app.services.records_service import build_patient_context_text, retrieve_relevant_records
 
 
-def test_settings_default_gemini_and_switch(tmp_path):
+def test_settings_default_provider_and_switch(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.database.ENV_OPENAI_API_KEY", "")
     db = Database(tmp_path / "test.db")
     db.init_db()
 
     settings = db.get_settings()
-    assert settings["ai_provider"] == "gemini"
+    assert settings["ai_provider"] == DEFAULT_AI_PROVIDER
 
     db.update_settings({"ai_provider": "openai", "openai_api_key": "sk-test-12345678"})
     updated = db.get_settings()

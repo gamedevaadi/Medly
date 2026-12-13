@@ -127,9 +127,10 @@ def test_health_and_settings_endpoints(client):
     assert "openai_key_masked" not in body
     assert "sk-1234567890abcdef" not in put_res.text
 
-    # Switch back to gemini
-    client.put("/api/settings", json={"ai_provider": "gemini"})
-    assert client.get("/api/settings").json()["ai_provider"] == "gemini"
+    # Gemini is not an available provider in the current server-gateway setup.
+    invalid_provider = client.put("/api/settings", json={"ai_provider": "gemini"})
+    assert invalid_provider.status_code == 422
+    assert client.get("/api/settings").json()["ai_provider"] == "openai"
 
 
 def test_settings_endpoint_does_not_expose_server_keys(client, monkeypatch):
@@ -250,10 +251,10 @@ def test_prescription_parse_schedule_and_symptom_flow(client, monkeypatch):
     assert len(v_body["nearby_places"]) == 1
 
 
-def test_per_request_user_api_key_headers(client):
+def test_request_user_api_key_headers_do_not_override_gateway(client):
     from starlette.requests import Request
     from app.providers.factory import get_provider_for_request
-    from app.providers.openai_provider import OpenAIProvider
+    from app.providers.resilient import ResilientProvider
 
     scope = {
         "type": "http",
@@ -265,9 +266,8 @@ def test_per_request_user_api_key_headers(client):
     }
     req = Request(scope)
     provider = get_provider_for_request(req, db)
-    assert isinstance(provider, OpenAIProvider)
-    assert provider.api_key == "sk-user-own-key-999"
-    assert provider.model == "gpt-4o"
+    assert isinstance(provider, ResilientProvider)
+    assert provider.primary.api_key != "sk-user-own-key-999"
 
 
 def test_uploaded_prescription_includes_openfda_label_review(client, tmp_path, monkeypatch):

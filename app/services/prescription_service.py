@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import re
+from io import BytesIO
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from PIL import Image, ImageOps
+
 from app.database import Database, db as default_db
-from app.providers.base import LLMProvider, extract_json_object
+from app.providers.base import LLMProvider, ProviderError, clean_mime_type, extract_json_object
+
+MAX_PRESCRIPTION_AI_IMAGE_BYTES = 700_000
 
 PRESCRIPTION_SYSTEM_PROMPT = """You are a precise clinical prescription parser.
 Extract every medication and prescription detail accurately from the doctor's prescription (image, PDF, or text).
@@ -153,6 +158,39 @@ async def parse_prescription_document(
     mime_type: str,
 ) -> dict[str, Any]:
     """Use the active AI provider to extract structured schedule from an uploaded prescription."""
+    normalized_mime = clean_mime_type(mime_type)
+    if normalized_mime.startswith("image/") and len(file_bytes) > MAX_PRESCRIPTION_AI_IMAGE_BYTES:
+        try:
+            image = ImageOps.exif_transpose(Image.open(BytesIO(file_bytes)))
+            if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                rgba = image.convert("RGBA")
+                flattened = Image.new("RGB", rgba.size, "white")
+                flattened.paste(rgba, mask=rgba.getchannel("A"))
+                image = flattened
+            else:
+                image = image.convert("RGB")
+
+            for max_dimension in (2048, 1792, 1536, 1280, 1024, 896, 768):
+                resized = image.copy()
+                resized.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
+                for quality in (85, 78, 70, 62, 54):
+                    optimized = BytesIO()
+                    resized.save(optimized, format="JPEG", quality=quality, optimize=True)
+                    if optimized.tell() <= MAX_PRESCRIPTION_AI_IMAGE_BYTES:
+                        file_bytes = optimized.getvalue()
+                        mime_type = "image/jpeg"
+                        break
+                else:
+                    continue
+                break
+            else:
+                raise ValueError("Image could not be reduced to the request size limit.")
+        except (OSError, ValueError) as exc:
+            raise ProviderError(
+                "Could not prepare this prescription image. Please upload a smaller or clearer image.",
+                status_code=400,
+            ) from exc
+
     prompt = (
         f"Today's date is {date.today().isoformat()}. "
         "Please read this doctor's prescription and extract all medicines, dosages, "

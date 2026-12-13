@@ -390,6 +390,12 @@ def test_root_declares_a_favicon_that_is_served(client):
     assert favicon.headers["content-type"] == "image/x-icon"
 
 
+def test_homepage_does_not_request_the_broken_background_video(client):
+    page = client.get("/").text
+
+    assert "cdn.pixabay.com/video/2020/07/30/45961-447087782_large.mp4" not in page
+
+
 def test_sign_in_screen_is_a_named_landmark(client):
     page = client.get("/")
 

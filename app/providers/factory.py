@@ -76,6 +76,7 @@ def get_provider_by_name(
         primary=primary,
         text_fallbacks=text_fallbacks,
         image_fallbacks=image_fallbacks,
+        image_provider=vision_fallback,
         audio_provider=openrouter,
     )
 

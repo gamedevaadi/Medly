@@ -25,11 +25,13 @@ class ResilientProvider(LLMProvider):
         primary: LLMProvider,
         text_fallbacks: list[LLMProvider] | None = None,
         image_fallbacks: list[LLMProvider] | None = None,
+        image_provider: LLMProvider | None = None,
         audio_provider: LLMProvider | None = None,
     ) -> None:
         self.primary = primary
         self.text_fallbacks = text_fallbacks or []
         self.image_fallbacks = image_fallbacks or []
+        self.image_provider = image_provider
         self.audio_provider = audio_provider
         self.model = primary.model
 
@@ -72,6 +74,14 @@ class ResilientProvider(LLMProvider):
         json_mode: bool = False,
     ) -> str:
         is_pdf = clean_mime_type(mime_type) == "application/pdf"
+        if not is_pdf and self.image_provider is not None:
+            return await self.image_provider.analyze_document(
+                file_bytes,
+                mime_type,
+                prompt,
+                system_prompt=system_prompt,
+                json_mode=json_mode,
+            )
         fallbacks = self.text_fallbacks if is_pdf else self.image_fallbacks
         return await self._call(
             "analyze_document",

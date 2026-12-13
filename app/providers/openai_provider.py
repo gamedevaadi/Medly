@@ -138,7 +138,7 @@ class OpenAIProvider(LLMProvider):
                 ],
             }
         )
-        return await self._post_chat(messages, json_mode=json_mode, timeout_seconds=90.0)
+        return await self._post_chat(messages, json_mode=json_mode, timeout_seconds=45.0)
 
     async def understand_audio(
         self,

@@ -357,7 +357,7 @@ def test_cyberwave_status_uses_server_key_without_returning_it(client, monkeypat
         "message": "Cyberwave workspace API connected.",
         "assets_count": 1,
     }
-    assert requests[0][0] == "https://api.cyberwave.com/api/v1/assets/"
+    assert requests[0][0] == "https://api.cyberwave.com/api/v1/assets"
     assert requests[0][1]["Authorization"] == "Bearer test-cyberwave-secret"
     assert "test-cyberwave-secret" not in response.text
 

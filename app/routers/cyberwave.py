@@ -19,7 +19,7 @@ async def cyberwave_status() -> dict:
     try:
         async with httpx.AsyncClient(timeout=12.0) as client:
             response = await client.get(
-                f"{CYBERWAVE_BASE_URL}/api/v1/assets/",
+                f"{CYBERWAVE_BASE_URL}/api/v1/assets",
                 headers={"Authorization": f"Bearer {CYBERWAVE_API_KEY}"},
             )
     except httpx.RequestError:

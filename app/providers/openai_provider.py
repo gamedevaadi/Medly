@@ -1,4 +1,4 @@
-"""OpenRouter OpenAI-compatible API provider for the configured Meta Llama model."""
+"""OpenAI-compatible chat provider used with OpenRouter and sponsor gateways."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ OPENAI_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 class OpenAIProvider(LLMProvider):
-    """Calls OpenAI-compatible (OpenRouter) Chat Completions & Transcription REST APIs."""
+    """Calls OpenAI-compatible Chat Completions and transcription APIs."""
 
     name = "openai"
 
@@ -67,6 +67,7 @@ class OpenAIProvider(LLMProvider):
             raise ProviderError(
                 f"OpenAI API error ({resp.status_code}): {detail}",
                 status_code=502 if resp.status_code >= 500 else 400,
+                policy_block=bool(resp.headers.get("X-Prune-Shield-Code")),
             )
 
         data = resp.json()

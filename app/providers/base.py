@@ -11,10 +11,11 @@ from typing import Any
 class ProviderError(Exception):
     """Raised when an AI provider call fails or is misconfigured."""
 
-    def __init__(self, message: str, status_code: int = 400) -> None:
+    def __init__(self, message: str, status_code: int = 400, policy_block: bool = False) -> None:
         super().__init__(message)
         self.message = message
         self.status_code = status_code
+        self.policy_block = policy_block
 
 
 def clean_mime_type(mime_type: str, default: str = "application/octet-stream") -> str:

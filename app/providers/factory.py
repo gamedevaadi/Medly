@@ -52,6 +52,10 @@ def get_provider_by_name(
     model_name = DEFAULT_OPENAI_MODEL or model or settings.get("openai_model", "")
     openrouter = _openrouter_provider(key, model_name)
     featherless = _featherless_provider()
+    # Prescription uploads need vision; the default Llama model may be text-only
+    # or unavailable through the primary gateway. Use OpenRouter's dynamic router
+    # as a vision-capable fallback in either configuration.
+    vision_fallback = _openrouter_provider(key, "openrouter/free") if key else None
 
     if PRUNE_API_KEY:
         primary: LLMProvider = OpenAIProvider(
@@ -62,11 +66,11 @@ def get_provider_by_name(
             extra_headers={"X-Prune-Feature-Id": "medly"},
         )
         text_fallbacks = [provider for provider in (featherless, openrouter) if provider is not None]
-        image_fallbacks = [openrouter] if key else []
+        image_fallbacks = [vision_fallback] if vision_fallback is not None else []
     else:
         primary = openrouter
         text_fallbacks = [featherless] if featherless is not None else []
-        image_fallbacks = []
+        image_fallbacks = [vision_fallback] if vision_fallback is not None else []
 
     return ResilientProvider(
         primary=primary,
